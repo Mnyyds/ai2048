@@ -791,7 +791,16 @@ module.exports = {
 
     // Prefer raw url stored on chapter; always run through toPlayUrl at play
     // time so decode returns a freshly signed segment list (less stutter).
-    if (chapter) {
+    // Guard: if the chapter belongs to a different drama than the task
+    // (stale chapter carried over from the previously opened drama), ignore
+    // its stored url and resolve from dramaId + episode below instead.
+    // Chapter ids are "<dramaId>:<episodeNo>".
+    let chapterMatches = true;
+    if (chapter && chapter.id && task && task.dramaId) {
+      chapterMatches = String(chapter.id).indexOf(String(task.dramaId) + ":") === 0;
+    }
+    if (!chapterMatches && !(task && task.index != null)) ep = 1;
+    if (chapter && chapterMatches) {
       const stored = chapter.videoUrl || chapter.pageUrl || "";
       if (stored && stored.indexOf("rr-ep:") === 0) {
         const parts = stored.split(":");
